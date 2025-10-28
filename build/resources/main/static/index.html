@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>NaverNews 지식 수집 테스트</title>
+  <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #output { border: 1px solid #ccc; padding: 15px; min-height: 100px; white-space: pre-wrap; background-color: #f9f9f9; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<h1>NaverNews 지식 수집 API 테스트</h1>
+<p>Spring Boot 서버가 실행 중이어야 합니다 (기본 포트 8080).</p>
+
+<div>
+  <label for="keyword">수집할 검색 키워드:</label>
+  <input type="text" id="keyword" value="인공지능" placeholder="키워드를 입력하세요">
+  <button onclick="collectData()">지식 수집 및 DB 저장 요청</button>
+</div>
+
+<hr>
+
+<h2>API 응답 결과:</h2>
+<pre id="output"></pre>
+
+<script>
+        // KnowledgeController의 엔드포인트와 포트 확인 (application.yml의 server.port=8080)
+        const API_URL = "http://localhost:8080/api/knowledge/collect";
+        const outputElement = document.getElementById('output');
+        const keywordInput = document.getElementById('keyword');
+
+        function collectData() {
+            const keyword = keywordInput.value.trim();
+            if (!keyword) {
+                outputElement.className = 'error';
+                outputElement.textContent = "키워드를 입력해주세요.";
+                return;
+            }
+
+            outputElement.textContent = `키워드 "${keyword}"로 Naver API 수집 요청 중...`;
+            outputElement.className = '';
+
+            // POST 요청을 보낼 URL 생성 (쿼리 파라미터 추가)
+            const urlWithParams = `${API_URL}?keyword=${encodeURIComponent(keyword)}`;
+
+            // Fetch API를 사용하여 POST 요청 전송
+            fetch(urlWithParams, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                    // POST 요청이지만, 서버로 보내는 body는 없으므로 Content-Type은 간단하게 설정
+                }
+            })
+            .then(response => {
+                // 응답 상태 확인
+                if (!response.ok) {
+                    throw new Error(`HTTP 오류! 상태 코드: ${response.status}`);
+                }
+                return response.json(); // 응답 본문을 JSON으로 파싱
+            })
+            .then(data => {
+                // 성공적으로 DB에 저장된 데이터를 출력
+                outputElement.className = 'success';
+                outputElement.textContent = `✅ 성공적으로 ${data.length}개의 뉴스를 수집하고 DB에 저장했습니다.\n\n`
+                                          + JSON.stringify(data, null, 2);
+            })
+            .catch(error => {
+                // 오류 처리 (네트워크 오류, 서버 오류 등)
+                outputElement.className = 'error';
+                outputElement.textContent = `❌ 요청 실패: ${error.message}\n\n`
+                                          + "서버가 실행 중인지, DB 연결 및 Naver API 키가 올바른지 확인하세요.";
+            });
+        }
+    </script>
+</body>
+</html>
